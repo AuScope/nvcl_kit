@@ -16,7 +16,7 @@ from shapely import MultiPolygon, Polygon, LinearRing
 from nvcl_kit.svc_interface import _ServiceInterface
 
 from nvcl_kit.wfs_helpers import get_borehole_list
-from nvcl_kit.xml_helpers import clean_xml_parse, parse_dates
+from nvcl_kit.xml_helpers import clean_xml_parse, parse_dataset, parse_dates, parse_numerics
 from urllib.parse import urlparse
 
 ENFORCE_IS_PUBLIC = True
@@ -385,31 +385,25 @@ class NVCLReader:
         root = clean_xml_parse(response_str)
         dataset_list = []
         for child in root.findall('./Dataset'):
-            # Compulsory
-            dataset_id = child.findtext('./DatasetID', default='')
-            dataset_name = child.findtext('./DatasetName', default='')
-            if not dataset_id or not dataset_name:
-                continue
-            # Optional
-            dataset_obj = SimpleNamespace(
-                dataset_id=dataset_id, dataset_name=dataset_name
-            )
-            for label, key in [
-                ("borehole_uri", "./boreholeURI"),
-                ("tray_id", "./trayID"),
-                ("section_id", "./sectionID"),
-                ("domain_id", "./domainID"),
-                ("description", "./description"),
-            ]:
-                val = child.findtext(key, default="")
-                if val:
-                    setattr(dataset_obj, label, val)
-            # Look for created & modified dates
-            for key, val in parse_dates(child).items():
-                setattr(dataset_obj, key, val)
-
-            dataset_list.append(dataset_obj)
+            if dataset_obj := parse_dataset(child):
+                dataset_list.append(dataset_obj)
         return dataset_list
+
+    def get_dataset(self, dataset_id):
+        ''' Retrieves a specific dataset by its datasetid rather than borehole id (holeidentifier)
+
+        :param dataset_id: dataset id, taken from 'get_datasetid_list()' or 'get_dataset_list()'
+        :returns: a single SimpleNamespace object, attributes are: dataset_id, dataset_name, borehole_uri, tray_id, section_id, domain_id, created_date, (optional datetime object), modified_date (optional datetime object)
+        '''
+
+        response_str = self.svc.get_dataset_collection(nvcl_id=None, dataset_id=dataset_id)
+        if not response_str:
+            return None
+        root = clean_xml_parse(response_str)
+        if child := root.find('./Dataset'):
+            return parse_dataset(child)
+        else:
+            return None
 
     def get_all_imglogs(self, dataset_id):
         ''' Retrieves a list of all log objects from mosaic service
@@ -572,7 +566,7 @@ class NVCLReader:
                 continue
             log_type = child.findtext('./logType', default='')
             algorithm_id = child.findtext('./algorithmoutID', default='')
-            mask_log_id = child.findtext('maskLogId', default='')
+            mask_log_id = child.findtext('maskLogID', default='')
             # Only types 1,2,5,6 can be used
             if log_id and log_name and log_type in ['1', '2', '5', '6'] and algorithm_id:
                 log = SimpleNamespace(log_id=log_id,
@@ -720,11 +714,12 @@ class NVCLReader:
                 bhuri_list.append(bhuri)
         return bhuri_list
 
-    def get_logs_data(self, nvcl_id, dataset_name=None, last_only=False):
+    def get_logs_data(self, nvcl_id, dataset_id=None, dataset_name=None, last_only=False):
         """Retrieves a set of generic log data for a particular borehole, given an nvcl id
 
         :param nvcl_id: NVCL 'holeidentifier' parameter,
                         the 'nvcl_id' from each item retrieved from 'get_feature_list()' or 'get_nvcl_id_list()'
+        :param dataset_id: dataset_id, taken from 'get_datasetid_list()' or 'get_dataset_list()'
         :param dataset_name: optional, if specified will only return logs for this dataset name (case insensitive)
         :param last_only: optional, if True will only return the last log for each dataset
 
@@ -733,7 +728,11 @@ class NVCLReader:
                     created_date, modified_date (optional datetime objects not supported by all services)
                     NB: 'mask_log_id' is not supported by all services and may be an empty string
         """
-        response_str = self.svc.get_dataset_collection(nvcl_id)
+
+        if dataset_id:
+            response_str = self.svc.get_dataset_collection(nvcl_id=None, dataset_id=dataset_id)
+        else:
+            response_str = self.svc.get_dataset_collection(nvcl_id)
         if not response_str:
             return []
         root = clean_xml_parse(response_str)
@@ -752,7 +751,7 @@ class NVCLReader:
                 is_public = log_child.findtext("ispublic", default="")
                 log_type = log_child.findtext("logType", default="")
                 algorithm_id = log_child.findtext("algorithmoutID", default="")
-                mask_log_id = log_child.findtext("maskLogId", default="")
+                mask_log_id = log_child.findtext("maskLogID", default="")
                 if log_name != "" and log_id != "":
                     log_obj = SimpleNamespace(
                         log_id=log_id,
@@ -795,17 +794,22 @@ class NVCLReader:
                     log_list.append(log_obj)
         return log_list
 
-    def get_spectrallog_data(self, nvcl_id):
+    def get_spectrallog_data(self, nvcl_id, dataset_id=None):
         ''' Retrieves a set of spectral log data for a particular borehole
 
         :param nvcl_id: NVCL 'holeidentifier' parameter,
                         the 'nvcl_id' from each item retrieved from 'get_feature_list()' or 'get_nvcl_id_list()'
-
+        :param dataset_id: dataset_id, taken from 'get_datasetid_list()' or 'get_dataset_list()'
+                        
         :returns: a list of SimpleNamespace() objects with attributes:
                   log_id, log_name, wavelength_units, sample_count, script,
                   wavelengths
         '''
-        response_str = self.svc.get_dataset_collection(nvcl_id)
+
+        if dataset_id:
+            response_str = self.svc.get_dataset_collection(nvcl_id=None, dataset_id=dataset_id)
+        else:
+            response_str = self.svc.get_dataset_collection(nvcl_id)
         if not response_str:
             return []
         root = clean_xml_parse(response_str)

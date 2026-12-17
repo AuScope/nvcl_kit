@@ -63,11 +63,12 @@ class _ServiceInterface:
         url = self.NVCL_URL + '/getAlgorithms.html'
         return self._get_response_str(url)
 
-    def get_dataset_collection(self, nvcl_id, **options):
+    def get_dataset_collection(self, nvcl_id, dataset_id=None, **options):
         ''' Retrieves a dataset for a particular borehole
 
         :param nvcl_id: NVCL 'holeidentifier' parameter, the 'nvcl_id' from each dict item retrieved from
                   'get_boreholes_list()' or 'get_nvcl_id_list()'
+        :param dataset_id: dataset_id, taken from 'get_datasetid_list()' or 'get_dataset_list()'
         :param options: optional parameters:
 
             * headersOnly: only get dataset headers, this is much faster and can be used in combination with holeidentifier=all to get a list of all datasets efficiently, example value=yes
@@ -76,7 +77,11 @@ class _ServiceInterface:
         :returns: the response as a byte string or an empty string upon error
         '''
         url = self.NVCL_URL + '/getDatasetCollection.html'
-        params = {'holeidentifier': nvcl_id}
+        # Use the more specific `datasetid` if both holeidentifier and datasetid are provided
+        if dataset_id:
+            params = {'datasetid': dataset_id}
+        else:
+            params = {'holeidentifier': nvcl_id}
         params.update(options)
         return self._get_response_str(url, params=params)
 
@@ -285,6 +290,16 @@ class _ServiceInterface:
             mosaic_svc = 'yes'
         params = {'datasetid': dataset_id, 'mosaicsvc': mosaic_svc}
         return self._get_response_str(url, params=params)
+
+    def get_spectral_logs(self, dataset_id):
+        ''' Return a list of spectral logs for a borehole dataset
+
+        :param dataset_id: dataset id parameter,
+                        the 'dataset_id' from each dict item retrieved from 'get_datasetid_list()'
+        '''
+
+        url = self.NVCL_URL + '/getspectrallogs.html'
+        return self._get_response_str(url, params={'datasetid': dataset_id})
 
     def get_spectral_data(self, spec_log_id, **options):
         ''' Fetches binary spectral data
