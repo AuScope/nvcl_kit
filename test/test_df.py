@@ -29,7 +29,7 @@ class TestDataFrameFunctions(unittest.TestCase):
         )
         df = to_summary(df, scalar_cols=scalar_names)
         self.assertCountEqual(
-            list(df.columns),
+            df.columns.tolist(),
             [
                 "StartDepth",
                 "EndDepth",
@@ -48,7 +48,7 @@ class TestDataFrameFunctions(unittest.TestCase):
                 "WHITE-MICA",
             ],
         )
-        self.assertEqual(list(df.columns)[:2], ["StartDepth", "EndDepth"])
+        self.assertEqual(df.columns.tolist()[:2], ["StartDepth", "EndDepth"])
 
     def test_gen_summary_dataframe_nvcl_id(self):
         """Tests summary dataframe generator returns correct columns incl. NVCL identifier"""
@@ -58,7 +58,7 @@ class TestDataFrameFunctions(unittest.TestCase):
         )
         df = to_summary(df, scalar_cols=scalar_names, nvcl_id="MyBorehole0001")
         self.assertCountEqual(
-            list(df.columns),
+            df.columns.tolist(),
             [
                 "StartDepth",
                 "BoreholeID",
@@ -78,7 +78,7 @@ class TestDataFrameFunctions(unittest.TestCase):
                 "WHITE-MICA",
             ],
         )
-        self.assertEqual(list(df.columns)[:3], ["BoreholeID", "StartDepth", "EndDepth"])
+        self.assertEqual(df.columns.tolist()[:3], ["BoreholeID", "StartDepth", "EndDepth"])
 
     def test_gen_summary_dataframe_unbinned(self):
         """Tests summary dataframe generator returns unbinned group classes"""
@@ -90,7 +90,7 @@ class TestDataFrameFunctions(unittest.TestCase):
         # Check the unbinned data is the expected shape, with correct columns
         self.assertEqual(df.shape, (17941, 15))
         self.assertCountEqual(
-            list(df.columns),
+            df.columns.tolist(),
             [
                 "StartDepth",
                 "EndDepth",

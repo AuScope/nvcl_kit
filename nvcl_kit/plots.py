@@ -109,7 +109,7 @@ def draw_stacked_bar(
     :rtype: Dict[str, Patch]
     """
     if cols is None:
-        cols = list(df.columns[5:])
+        cols = df.columns[5:].tolist()
 
     if colours is None:
         if cc is None:

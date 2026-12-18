@@ -234,7 +234,7 @@ class TestGenerators(unittest.TestCase):
 
         _, df = next(gen_summary_dataframe(rdr, scalar_level="group", scalar_set="sTSAS"))
         self.assertCountEqual(
-            list(df.columns),
+            df.columns.tolist(),
             [
                 "BoreholeID",
                 "StartDepth",
@@ -275,7 +275,7 @@ class TestGenerators(unittest.TestCase):
 
         _, df = next(gen_summary_dataframe(rdr, scalar_level="min", scalar_set="sTSAS"))
         self.assertCountEqual(
-            list(df.columns),
+            df.columns.tolist(),
             [
                 "BoreholeID",
                 "StartDepth",
@@ -341,7 +341,7 @@ class TestGenerators(unittest.TestCase):
 
         for i, (_, df) in enumerate(gen_summary_dataframe(rdr, scalar_level="group", scalar_set="sTSAS"), 1):
             self.assertCountEqual(
-                list(df.columns),
+                df.columns.tolist(),
                 [
                     "BoreholeID",
                     "StartDepth",
@@ -382,7 +382,7 @@ class TestGenerators(unittest.TestCase):
 
         for i, (_, df) in enumerate(gen_summary_dataframe(rdr, scalar_level="group", scalar_set="sTSAS", concat_data=True), 1):
             self.assertCountEqual(
-                list(df.columns),
+                df.columns.tolist(),
                 [
                     "BoreholeID",
                     "StartDepth",

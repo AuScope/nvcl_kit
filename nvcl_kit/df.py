@@ -106,9 +106,8 @@ def to_summary(
             pivoted_dfs.append(
                 df.pivot_table(
                     index="StartDepth",
-                    values=[],
                     columns=s,
-                    aggfunc=lambda x: 1.0,
+                    aggfunc="size",
                     fill_value=np.nan,
                 )
             )
@@ -124,7 +123,7 @@ def to_summary(
     # for each scalar should be summed together.
     df = pd.concat(pivoted_dfs, axis="columns").reset_index()
     df = df.T.groupby(by=df.columns).sum().T
-    class_names = list(df.columns)
+    class_names = df.columns.tolist()
     class_names.remove("StartDepth")
 
     # Add any SNR/Error columns to the dataframe
